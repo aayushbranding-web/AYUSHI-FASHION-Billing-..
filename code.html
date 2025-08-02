@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Aayushi Fashions - Billing</title>
   <style>
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-family: 'Segoe UI', sans-serif;
       background: linear-gradient(to right, #fceabb, #f8b500);
       margin: 0;
       padding: 20px;
@@ -14,7 +14,6 @@
     h1 {
       text-align: center;
       color: #6a1b9a;
-      font-size: 2rem;
     }
     #billContent {
       background: white;
@@ -22,27 +21,25 @@
       border-radius: 12px;
       max-width: 850px;
       margin: 20px auto;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
     }
     .item {
       display: flex;
-      align-items: center;
       gap: 10px;
       margin-bottom: 10px;
       flex-wrap: wrap;
     }
-    input[type="number"], select {
+    input, select {
       padding: 8px;
       border-radius: 8px;
       border: 1px solid #ccc;
-      font-size: 14px;
     }
     .btns {
       display: flex;
       gap: 5px;
     }
     .btns button {
-      background-color: transparent;
+      background: transparent;
       border: none;
       font-size: 20px;
       cursor: pointer;
@@ -50,7 +47,7 @@
     .share-btn {
       display: block;
       margin: 30px auto 0;
-      background-color: #25D366;
+      background: #25D366;
       color: white;
       border: none;
       border-radius: 6px;
@@ -60,8 +57,8 @@
     }
     .footer {
       text-align: center;
-      font-size: 14px;
       margin-top: 40px;
+      font-size: 14px;
       color: #333;
     }
   </style>
@@ -71,7 +68,7 @@
   <div id="billContent">
     <div id="estimateNum"></div>
     <div id="itemsContainer"></div>
-    
+
     <p>
       Discount: 
       <input type="number" id="billDiscount" placeholder="Discount" oninput="calculateTotals()">
@@ -80,10 +77,12 @@
         <option value="%">%</option>
       </select>
     </p>
+    <p id="totalBeforeDiscount">Total Before Discount: Rs. 0.00</p>
     <p id="grandTotal">Grand Total: Rs. 0.00</p>
     <p>
       Paid Amount: <input type="number" id="paidAmount" placeholder="Paid Amount" oninput="calculateTotals()">
     </p>
+    <p id="balanceAmount">Balance: Rs. 0.00</p>
     <p>
       Payment Method:
       <select id="paymentMethod">
@@ -93,11 +92,14 @@
       </select>
     </p>
   </div>
-  
+
   <button class="share-btn" onclick="shareOnWhatsApp()">📤 Share on WhatsApp</button>
   <div class="footer">© 2025 Aayushi Fashions. All rights reserved.</div>
 
   <script>
+    // Reset Estimate Number to start from 1
+    localStorage.setItem("lastEstimateNumber", 0);
+
     function getNextEstimateNumber() {
       let lastNum = localStorage.getItem("lastEstimateNumber") || 0;
       let nextNum = parseInt(lastNum) + 1;
@@ -133,31 +135,34 @@
     }
 
     function removeItem(btn) {
-      const item = btn.closest('.item');
-      if (item) {
-        item.remove();
-        calculateTotals();
-      }
+      btn.closest('.item').remove();
+      calculateTotals();
     }
 
     function calculateTotals() {
-      let total = 0;
+      let totalBeforeDiscount = 0;
       document.querySelectorAll('.item').forEach(item => {
         const amt = parseFloat(item.querySelector('.amount').value) || 0;
         const qty = parseFloat(item.querySelector('.quantity').value) || 0;
-        total += amt * qty;
+        totalBeforeDiscount += amt * qty;
       });
 
-      // Apply discount to total bill
+      document.getElementById('totalBeforeDiscount').textContent = `Total Before Discount: Rs. ${totalBeforeDiscount.toFixed(2)}`;
+
+      let grandTotal = totalBeforeDiscount;
       const discount = parseFloat(document.getElementById('billDiscount').value) || 0;
       const discountType = document.getElementById('discountType').value;
       if (discountType === "₹") {
-        total -= discount;
+        grandTotal -= discount;
       } else if (discountType === "%") {
-        total -= (total * discount / 100);
+        grandTotal -= (grandTotal * discount / 100);
       }
 
-      document.getElementById('grandTotal').textContent = `Grand Total: Rs. ${total.toFixed(2)}`;
+      const paid = parseFloat(document.getElementById('paidAmount').value) || 0;
+      const balance = grandTotal - paid;
+
+      document.getElementById('grandTotal').textContent = `Grand Total: Rs. ${grandTotal.toFixed(2)}`;
+      document.getElementById('balanceAmount').textContent = `Balance: Rs. ${balance.toFixed(2)}`;
     }
 
     function shareOnWhatsApp() {
@@ -168,13 +173,14 @@
       const date = now.toLocaleDateString();
       const time = now.toLocaleTimeString();
 
-      let message = `🧾 *Estimate – Aayushi Fashions*\n`;
+      let message = `🧾 *Aayushi Fashions*\n`;
       message += `Estimate No: ${currentEstimateNumber}\n`;
-      message += `️️ Date: ${date}\n🕒 Time: ${time}\n\n`;
-      message += "--------------------------------------\n";
-      message += "No.  Item         Rate   Qty   Total\n";
-      message += "--------------------------------------\n";
+      message += `📅 Date: ${date} | 🕒 Time: ${time}\n`;
+      message += `-----------------------------------\n`;
+      message += `No.   Item           Rate  Qty  Total\n`;
+      message += `-----------------------------------\n`;
 
+      let totalBeforeDiscount = 0;
       let grandTotal = 0;
       const items = document.querySelectorAll('.item');
       items.forEach((item, i) => {
@@ -182,35 +188,34 @@
         const amt = parseFloat(item.querySelector('.amount').value) || 0;
         const qty = parseFloat(item.querySelector('.quantity').value) || 0;
         const total = amt * qty;
+        totalBeforeDiscount += total;
         grandTotal += total;
-        message += `${i + 1}. ${name}  Rs.${amt} x${qty}  Rs.${total.toFixed(2)}\n`;
+        message += `${i + 1}. ${name}   ${amt}   ${qty}   ${total.toFixed(2)}\n`;
       });
 
-      // Apply bill discount
+      // Apply discount
       const discount = parseFloat(document.getElementById('billDiscount').value) || 0;
       const discountType = document.getElementById('discountType').value;
       if (discount > 0) {
         if (discountType === "₹") {
           grandTotal -= discount;
-          message += `\n💲 Discount: Rs.${discount}`;
+          message += `\nDiscount: Rs.${discount}`;
         } else if (discountType === "%") {
           grandTotal -= (grandTotal * discount / 100);
-          message += `\n💲 Discount: ${discount}%`;
+          message += `\nDiscount: ${discount}%`;
         }
       }
 
       const paid = parseFloat(document.getElementById('paidAmount').value) || 0;
       const paymentMethod = document.getElementById('paymentMethod').value;
 
-      message += "\n--------------------------------------\n";
-      message += `💰 *Grand Total:* Rs. ${grandTotal.toFixed(2)}\n`;
-      if (paid > 0) {
-        message += `✅ *Paid:* Rs. ${paid.toFixed(2)}\n`;
-      }
-      if (paymentMethod) {
-        message += `📌 Payment Mode: ${paymentMethod}\n`;
-      }
-      message += "\n🙏 Thank you for choosing *Aayushi Fashions*!";
+      message += `\n-----------------------------------\n`;
+      message += `Total Before Discount: Rs.${totalBeforeDiscount.toFixed(2)}\n`;
+      message += `Grand Total: Rs.${grandTotal.toFixed(2)}\n`;
+      if (paid > 0) message += `Paid: Rs.${paid.toFixed(2)}\n`;
+      if (paymentMethod) message += `Mode: ${paymentMethod}\n`;
+      message += `-----------------------------------\n`;
+      message += `🙏 Thank you for shopping with us!`;
 
       const url = `https://wa.me/?text=${encodeURIComponent(message)}`;
       window.open(url, '_blank');
@@ -222,4 +227,4 @@
     };
   </script>
 </body>
-</html>
+  </html>
